@@ -102,13 +102,13 @@ function renderTracks(container, tracks){
 const withPreview = list => list.filter(t => t.previewUrl);
 
 /* ---------- 1) Lyrics search (web search via Tavily) ---------- */
-async function webSearch(query){
+async function webSearch(query, line){
   // Browsers block the direct request, so a Cloudflare Pages Function forwards it
   if(location.protocol === "file:") throw new Error("Lyrics search only works on the published site.");
   const r = await fetch("/api/search", {
     method:"POST",
     headers:{"Content-Type":"application/json"},
-    body:JSON.stringify({query})
+    body:JSON.stringify({query, line})
   });
   if(r.status === 429) throw new Error("The free search limit was reached. Please try again later.");
   if(!r.ok) throw new Error(`Search failed (${r.status})`);
@@ -162,7 +162,7 @@ document.getElementById("lyricsBtn").addEventListener("click", async () => {
   btn.disabled = true;
   say("Searching the web...");
   try{
-    const results = await webSearch(`"${lyrics}" ${genre} song lyrics`);
+    const results = await webSearch(`"${lyrics}" ${genre} song lyrics`, lyrics);
     // Pages that contain the line come first
     const ranked = results
       .map(r => ({song:parseTitle(r.title), score:lineScore(lyrics, r.raw_content || r.content)}))

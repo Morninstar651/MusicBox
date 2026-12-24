@@ -1,0 +1,7 @@
+{
+  // Replace with your Worker's name: the first part of name.something.workers.dev
+  "name": "WORKER-NAME",
+  "main": "src/worker.js",
+  "compatibility_date": "2026-12-24",
+  "assets": { "directory": "./public", "binding": "ASSETS" }
+}

@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MusicBox</title>
+<link rel="stylesheet" href="styles.css">
+<script src="myScript.js"></script>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="topbar-inner">
+    <div class="brand">🎧 Music<span>Box</span></div>
+    <nav>
+      <button class="active" data-tab="lyrics">🔎 Find by Lyrics</button>
+      <button data-tab="weather">🌦️ Weather Mix</button>
+      <button data-tab="roulette">🎰 Music Roulette</button>
+    </nav>
+  </div>
+</div>
+
+<header>
+  <h1>Music<span>Box</span></h1>
+  <p>Find songs by lyrics, listen to the weather, or leave it to luck.</p>
+</header>
+
+<main>
+  <!-- 1) LYRICS SEARCH -->
+  <section id="lyrics" class="active">
+    <h2>Find a Song by Lyrics</h2>
+    <p class="desc">Type the words you remember and we will search the web for the song.</p>
+    <label for="lyricsInput">Lyrics you remember</label>
+    <textarea id="lyricsInput" placeholder="The tangents of an imbalanced heart"></textarea>
+    <label for="lyricsGenre">Genre (optional)</label>
+    <select id="lyricsGenre"></select>
+    <button class="btn" id="lyricsBtn">Search</button>
+    <div id="keyBox" hidden>
+      <label for="keyInput">Tavily API key (one-time setup, saved in this browser)</label>
+      <input id="keyInput" type="password" placeholder="tvly-..." autocomplete="off">
+    </div>
+    <div id="lyricsStatus" aria-live="polite"></div>
+    <div class="tracks" id="lyricsTracks"></div>
+  </section>
+
+  <!-- 2) WEATHER -->
+  <section id="weather">
+    <h2>Music for the Weather</h2>
+    <p class="desc">Enter your city or use your location to get songs that match the weather.</p>
+    <label for="cityInput">City</label>
+    <input id="cityInput" placeholder="e.g. Sakarya">
+    <div class="row">
+      <button class="btn" id="cityBtn">Get Suggestions</button>
+      <button class="btn ghost" id="geoBtn">📍 Use My Location</button>
+    </div>
+    <div id="weatherOut"></div>
+    <div class="tracks" id="weatherTracks"></div>
+  </section>
+
+  <!-- 3) ROULETTE -->
+  <section id="roulette">
+    <h2>Music Roulette</h2>
+    <p class="desc">Pick a genre, or leave it empty and trust your luck.</p>
+    <label for="rouletteGenre">Genre (optional)</label>
+    <select id="rouletteGenre"></select>
+    <button class="btn" id="spinBtn">🎰 Spin!</button>
+    <div class="wheel-wrap">
+      <div class="pointer"></div>
+      <div id="wheel"></div>
+      <div class="hub" id="hub">♪</div>
+    </div>
+    <div class="ticker" id="ticker" aria-live="polite"></div>
+    <div class="tracks" id="rouletteTracks"></div>
+  </section>
+</main>
+</body>
+</html>

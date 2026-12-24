@@ -186,45 +186,100 @@ document.getElementById("lyricsBtn").addEventListener("click", async () => {
 });
 
 /* ---------- 2) Weather mix ---------- */
-// Open-Meteo weather codes -> mood + search terms
-function moodFromWeather(code, temp){
-  if(code === 0 || code === 1)
-    return temp >= 30
-      ? {text:"Sunny and very hot", terms:["tropical house","reggae","latin pop","summer hits"]}
-      : {text:"Sunny", terms:["feel good pop","summer hits","upbeat pop","dance pop"]};
-  if(code === 2 || code === 3)
-    return {text:"Cloudy", terms:["indie pop","chill pop","alternative","dream pop"]};
-  if(code === 45 || code === 48)
-    return {text:"Foggy", terms:["ambient","lo-fi beats","downtempo","trip hop"]};
-  if([51,53,55,56,57,61,63,65,66,67,80,81,82].includes(code))
-    return {text:"Rainy", terms:["smooth jazz","acoustic","lo-fi chill","rainy day"]};
-  if([71,73,75,77,85,86].includes(code))
-    return {text:"Snowy", terms:["piano","classical","winter","cozy acoustic"]};
-  if([95,96,99].includes(code))
-    return {text:"Stormy", terms:["rock","hard rock","metal","epic soundtrack"]};
-  return {text:"Changeable", terms:["pop","indie","chill"]};
+// Artists that suit each weather, per genre. Order of values:
+// hot | sunny | night | cloudy | foggy | rainy | snowy | stormy
+const WEATHER_ARTISTS = {
+  "Pop":        ["Dua Lipa,Harry Styles","Taylor Swift,Bruno Mars","The Weeknd,Lorde","Billie Eilish,Coldplay","Lana Del Rey,Billie Eilish","Adele,Lewis Capaldi","Sia,Ellie Goulding","Imagine Dragons,Sia"],
+  "Rock":       ["Red Hot Chili Peppers,The Beach Boys","Queen,The Beatles","The War on Drugs,Pink Floyd","Radiohead,The Smashing Pumpkins","Pink Floyd,Radiohead","The Cure,Jeff Buckley","Coldplay,Snow Patrol","AC/DC,Foo Fighters"],
+  "Hip-Hop":    ["OutKast,Anderson .Paak","De La Soul,A Tribe Called Quest","Kid Cudi,Travis Scott","Mac Miller,The Roots","Kid Cudi,Mac Miller","Nujabes,Mac Miller","A Tribe Called Quest,Common","Kanye West,DMX"],
+  "Rap":        ["Tyler, The Creator,Doja Cat","Kendrick Lamar,J. Cole","Drake,Travis Scott","J. Cole,Nas","Earl Sweatshirt,JID","J. Cole,NF","Nas,Kendrick Lamar","Eminem,DMX"],
+  "R&B":        ["Rihanna,Kaytranada","Alicia Keys,Stevie Wonder","SZA,Frank Ocean","Daniel Caesar,H.E.R.","Frank Ocean,James Blake","Sade,Daniel Caesar","John Legend,Alicia Keys","The Weeknd,Usher"],
+  "Jazz":       ["Antônio Carlos Jobim,Stan Getz","Ella Fitzgerald,Louis Armstrong","Chet Baker,Miles Davis","Bill Evans,Norah Jones","Miles Davis,Bill Evans","Chet Baker,Norah Jones","Vince Guaraldi Trio,Diana Krall","Art Blakey & The Jazz Messengers,Charles Mingus"],
+  "Blues":      ["Buddy Guy,ZZ Top","B.B. King,Taj Mahal","John Lee Hooker,Gary Clark Jr.","Eric Clapton,B.B. King","Howlin' Wolf,John Lee Hooker","Etta James,Gary Moore","B.B. King,Eric Clapton","Stevie Ray Vaughan,Muddy Waters"],
+  "Classical":  ["London Symphony Orchestra,Berliner Philharmoniker","Yo-Yo Ma,Academy of St. Martin in the Fields","Lang Lang,Ludovico Einaudi","Max Richter,Ludovico Einaudi","Max Richter,Jóhann Jóhannsson","Ludovico Einaudi,Martha Argerich","Ólafur Arnalds,Yo-Yo Ma","Berliner Philharmoniker,London Symphony Orchestra"],
+  "Electronic": ["Kygo,Disclosure","Daft Punk,ODESZA","Kavinsky,Moderat","Bonobo,Four Tet","Boards of Canada,Massive Attack","Tycho,Bonobo","Ólafur Arnalds,Tycho","The Prodigy,The Chemical Brothers"],
+  "Metal":      ["Van Halen,System of a Down","Iron Maiden,Judas Priest","Deftones,Ghost","Tool,Deftones","Alcest,Agalloch","Katatonia,Opeth","Nightwish,Insomnium","Metallica,Slayer"],
+  "Indie":      ["Mac DeMarco,Still Woozy","Vampire Weekend,Phoenix","The xx,Arctic Monkeys","Tame Impala,The National","Beach House,Cigarettes After Sex","The Paper Kites,Daughter","Bon Iver,Fleet Foxes","Arcade Fire,The Strokes"],
+  "Folk":       ["Jack Johnson,The Lumineers","The Lumineers,Mumford & Sons","Nick Drake,Iron & Wine","Simon & Garfunkel,Bob Dylan","Nick Drake,Iron & Wine","José González,Damien Rice","Bon Iver,Fleet Foxes","Mumford & Sons,Bob Dylan"],
+  "Reggae":     ["Bob Marley,Sean Paul","Bob Marley,Toots & The Maytals","Gregory Isaacs,Burning Spear","UB40,Gregory Isaacs","Lee \"Scratch\" Perry,Burning Spear","Gregory Isaacs,UB40","Bob Marley,Jimmy Cliff","Peter Tosh,Steel Pulse"],
+  "Country":    ["Kenny Chesney,Zac Brown Band","Dolly Parton,Luke Combs","Chris Stapleton,Kacey Musgraves","Willie Nelson,Tyler Childers","Johnny Cash,Colter Wall","Chris Stapleton,Patsy Cline","Dolly Parton,Alan Jackson","Johnny Cash,Sturgill Simpson"],
+  "Lo-fi":      ["potsu,Jinsang","Tomppabeats,Jinsang","Idealism,Kupla","Kupla,potsu","Idealism,Kupla","Idealism,Jinsang","Kupla,Tomppabeats","Jinsang,potsu"]
+};
+
+// Names containing ", " must not be split, so split on commas that have no space after them
+const artistsFor = (genre, column) => WEATHER_ARTISTS[genre][column].split(/,(?! )/);
+
+// Open-Meteo weather codes -> weather description + column in the table above
+function moodFromWeather(code, temp, isDay){
+  const mood = (column, text) => ({column, text});
+  if(code === 0 || code === 1){
+    if(!isDay) return mood(2, "Clear night");
+    if(temp >= 28) return mood(0, "Sunny and hot");
+    return temp < 8 ? mood(3, "Clear and cold") : mood(1, "Sunny");
+  }
+  if(code === 2 || code === 3) return mood(3, "Cloudy");
+  if(code === 45 || code === 48) return mood(4, "Foggy");
+  if([51,53,55,56,57,61,63,65,66,67,80,81,82].includes(code)) return mood(5, "Rainy");
+  if([71,73,75,77,85,86].includes(code)) return mood(6, "Snowy");
+  if([95,96,99].includes(code)) return mood(7, "Stormy");
+  return mood(3, "Changeable");
 }
+
+const weatherGenre = document.getElementById("weatherGenre");
+fillGenres("weatherGenre", "Any");
+let lastWeather = null;
+let weatherRequest = 0;   // ignores answers that arrive after a newer request
+
+// One of the artist's popular songs
+async function popularSong(artist, genre){
+  const list = withPreview(await itunes(artist, 25, "&attribute=artistTerm"))
+    .filter(t => plain(t.artistName) === plain(artist));
+  return shuffle(list.slice(0, 10)).map(t => ({...t, primaryGenreName:genre}));
+}
+
+async function showWeatherSongs(){
+  const list = document.getElementById("weatherTracks");
+  const id = ++weatherRequest;
+  const chosen = weatherGenre.value;
+  const {column} = lastWeather;
+  list.innerHTML = '<p class="msg">Picking songs...</p>';
+
+  // Chosen genre: two songs per artist. Any: one song from six different genres.
+  const picks = chosen
+    ? artistsFor(chosen, column).map(artist => ({artist, genre:chosen, count:3}))
+    : shuffle(Object.keys(WEATHER_ARTISTS)).slice(0, 6)
+        .map(genre => ({artist:pick(artistsFor(genre, column)), genre, count:1}));
+
+  const answers = await Promise.allSettled(picks.map(async p =>
+    (await popularSong(p.artist, p.genre)).slice(0, p.count)));
+  if(id !== weatherRequest) return;
+
+  const songs = answers.flatMap(a => a.status === "fulfilled" ? a.value : []);
+  renderTracks(list, shuffle(songs));
+}
+
+weatherGenre.addEventListener("change", () => { if(lastWeather) showWeatherSongs(); });
 
 async function weatherForCoords(lat, lon, placeName){
   const out = document.getElementById("weatherOut");
   const list = document.getElementById("weatherTracks");
   out.innerHTML = '<p class="msg">Getting the weather...</p>';
   list.innerHTML = "";
+  lastWeather = null;
+  weatherRequest++;
   try{
-    const r = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m,weather_code`);
+    const r = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m,weather_code,is_day`);
     const d = await r.json();
     const temp = Math.round(d.current.temperature_2m);
-    const mood = moodFromWeather(d.current.weather_code, temp);
-    const term = pick(mood.terms);
+    lastWeather = moodFromWeather(d.current.weather_code, temp, d.current.is_day === 1);
 
     out.innerHTML = "";
     const box = document.createElement("div");
     box.className = "weather";
-    box.textContent = `${placeName}: ${mood.text}, ${temp}°C — here are some "${term}" songs.`;
+    box.textContent = `${placeName}: ${lastWeather.text}, ${temp}°C`;
     out.appendChild(box);
 
-    const results = withPreview(await itunes(term, 40));
-    renderTracks(list, shuffle(results).slice(0, 6));
+    await showWeatherSongs();
   }catch(e){
     out.innerHTML = `<p class="msg error">Something went wrong: ${e.message}</p>`;
   }
